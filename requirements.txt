@@ -1,0 +1,6 @@
+# Identity Explore Usage Dashboard — for Streamlit Community Cloud
+streamlit>=1.28.0
+pandas>=1.5.0
+plotly>=5.18.0
+snowflake-connector-python>=3.0.0
+python-dotenv>=1.0.0
