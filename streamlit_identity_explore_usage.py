@@ -125,13 +125,28 @@ code { font-family: 'JetBrains Mono', monospace; }
 """, unsafe_allow_html=True)
 
 
+def _get_snowflake_secrets():
+    """Get Snowflake config from st.secrets. Returns (secrets_dict, debug_msg)."""
+    try:
+        if not hasattr(st, "secrets") or not st.secrets:
+            return None, "st.secrets not available"
+        raw = st.secrets.get("snowflake")
+        if not isinstance(raw, dict):
+            top_keys = list(st.secrets.keys()) if hasattr(st.secrets, "keys") else []
+            return None, f"Secrets sections found: {top_keys}. Need [snowflake] with account, user, password, warehouse."
+        if not raw:
+            return None, "Empty [snowflake] section"
+        missing = [k for k in ("account", "user", "password", "warehouse") if not raw.get(k)]
+        if missing:
+            return None, f"[snowflake] missing: {', '.join(missing)}"
+        return {str(k).lower(): str(v) if v is not None else "" for k, v in raw.items()}, None
+    except Exception as e:
+        return None, f"Secrets error: {e}"
+
+
 @st.cache_data(ttl=300)
 def load_data():
-    secrets = None
-    if hasattr(st, "secrets") and st.secrets:
-        raw = st.secrets.get("snowflake")
-        if isinstance(raw, dict) and raw:
-            secrets = {str(k).lower(): str(v) if v is not None else "" for k, v in raw.items()}
+    secrets, debug_msg = _get_snowflake_secrets()
     try:
         conn = get_conn(secrets=secrets)
     except Exception as e:
@@ -146,9 +161,7 @@ def load_data():
                 conn.close()
             except Exception:
                 pass
-    hint = "No [snowflake] section in Secrets, or missing account/user/password/warehouse. "
-    hint += "Check App settings → Secrets for this app."
-    return get_demo_data(), True, hint
+    return get_demo_data(), True, debug_msg or "Check App settings → Secrets for this app."
 
 
 def render_dashboard():
