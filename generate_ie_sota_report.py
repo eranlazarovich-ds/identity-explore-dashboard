@@ -20,11 +20,11 @@ SQL_DIR = os.path.join(SCRIPT_DIR, "sql", "identity_explore")
 OUT_HTML = os.path.join(SCRIPT_DIR, "sql", "identity_explore", "identity_explore_sota_report.html")
 
 
-def get_conn():
+def get_conn(secrets: dict | None = None):
     sys.path.insert(0, SCRIPT_DIR)
     try:
         from run_snowflake_queries import get_conn as _get_conn
-        return _get_conn()
+        return _get_conn(secrets=secrets)
     except Exception:
         return None
 

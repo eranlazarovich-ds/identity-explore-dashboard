@@ -32,12 +32,23 @@ def _load_connections_toml():
             conn[k.strip()] = v.strip().strip('"').strip("'")
     return conn if conn else None
 
-def get_conn():
+def get_conn(secrets: dict | None = None):
+    """Connect to Snowflake. Prefer secrets dict (Streamlit), then env vars, then connections.toml."""
     try:
         import snowflake.connector
     except ImportError:
         print("Install: pip install snowflake-connector-python")
         return None
+    # 0) Streamlit secrets (direct dict)
+    if secrets and all(secrets.get(k) for k in ("account", "user", "password", "warehouse")):
+        return snowflake.connector.connect(
+            account=str(secrets["account"]),
+            user=str(secrets["user"]),
+            password=str(secrets["password"]),
+            warehouse=str(secrets["warehouse"]),
+            database=str(secrets.get("database", "DW")),
+            schema=str(secrets.get("schema", "ANALYTICS")),
+        )
     account = os.environ.get("SNOWFLAKE_ACCOUNT")
     user = os.environ.get("SNOWFLAKE_USER")
     password = os.environ.get("SNOWFLAKE_PASSWORD")

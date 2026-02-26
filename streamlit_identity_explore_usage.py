@@ -127,8 +127,13 @@ code { font-family: 'JetBrains Mono', monospace; }
 
 @st.cache_data(ttl=300)
 def load_data():
+    secrets = None
+    if hasattr(st, "secrets") and st.secrets:
+        raw = st.secrets.get("snowflake")
+        if isinstance(raw, dict) and raw:
+            secrets = {str(k).lower(): str(v) if v is not None else "" for k, v in raw.items()}
     try:
-        conn = get_conn()
+        conn = get_conn(secrets=secrets)
     except Exception as e:
         return get_demo_data(), True, f"Connection failed: {e}"
     if conn:
@@ -141,7 +146,9 @@ def load_data():
                 conn.close()
             except Exception:
                 pass
-    return get_demo_data(), True, "No credentials (account, user, password, warehouse required)"
+    hint = "No [snowflake] section in Secrets, or missing account/user/password/warehouse. "
+    hint += "Check App settings → Secrets for this app."
+    return get_demo_data(), True, hint
 
 
 def render_dashboard():
