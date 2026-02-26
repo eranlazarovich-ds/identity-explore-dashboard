@@ -127,13 +127,21 @@ code { font-family: 'JetBrains Mono', monospace; }
 
 @st.cache_data(ttl=300)
 def load_data():
-    conn = get_conn()
+    try:
+        conn = get_conn()
+    except Exception as e:
+        return get_demo_data(), True, f"Connection failed: {e}"
     if conn:
         try:
-            return fetch_all_data(conn), False  # (data, is_demo)
+            return fetch_all_data(conn), False, None  # (data, is_demo, error)
+        except Exception as e:
+            return get_demo_data(), True, str(e)
         finally:
-            conn.close()
-    return get_demo_data(), True  # Demo mode when Snowflake unavailable
+            try:
+                conn.close()
+            except Exception:
+                pass
+    return get_demo_data(), True, "No credentials (account, user, password, warehouse required)"
 
 
 def render_dashboard():
@@ -143,13 +151,16 @@ def render_dashboard():
             load_data.clear()
             st.rerun()
 
-    data, is_demo = load_data()
+    data, is_demo, conn_error = load_data()
     baseline_pct = compute_baseline_pct(data["page_views"], threshold=5)
     baseline_text = f"{baseline_pct}%" if baseline_pct is not None else "—"
     badge = "DEMO" if is_demo else "LIVE"
 
     if is_demo:
-        st.info("**Demo mode** — Snowflake not configured. Add credentials in Settings → Secrets for live data.")
+        msg = "**Demo mode** — Snowflake not configured. Add credentials in Settings → Secrets for live data."
+        if conn_error:
+            msg += f"\n\nConnection error: `{conn_error}`"
+        st.info(msg)
 
     st.markdown(f"""
     <div class="hero-strip">
