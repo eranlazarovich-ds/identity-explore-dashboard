@@ -2,6 +2,8 @@
 
 **SOTA live dashboard** for Identity Explore metrics. Executive-ready, real-time data from Snowflake. Deploy to Streamlit Community Cloud for a public URL anyone can access.
 
+**Sharable out of the box:** Without Snowflake credentials, the app runs in **demo mode** with sample data — perfect for sharing the dashboard layout and methodology.
+
 ---
 
 ## Deploy in 4 Steps (Public URL for Everyone)
@@ -29,7 +31,9 @@ git push -u origin main
 3. **New app** → Select your repo → Branch: `main` → Main file: `streamlit_identity_explore_usage.py`
 4. **Deploy**
 
-### 4. Add Snowflake secrets
+### 4. (Optional) Add Snowflake secrets for live data
+
+Without secrets, the app shows **demo data** — still fully sharable. For live Snowflake data:
 
 In your app **Settings** (⚙️) → **Secrets**, paste:
 

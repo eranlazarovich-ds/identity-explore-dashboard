@@ -46,6 +46,7 @@ sys.path.insert(0, SCRIPT_DIR)
 from generate_ie_sota_report import (
     get_conn,
     fetch_all_data,
+    get_demo_data,
     to_chart_data,
     to_gold_chart_data_capped,
     compute_baseline_pct,
@@ -127,12 +128,12 @@ code { font-family: 'JetBrains Mono', monospace; }
 @st.cache_data(ttl=300)
 def load_data():
     conn = get_conn()
-    if not conn:
-        return None
-    try:
-        return fetch_all_data(conn)
-    finally:
-        conn.close()
+    if conn:
+        try:
+            return fetch_all_data(conn), False  # (data, is_demo)
+        finally:
+            conn.close()
+    return get_demo_data(), True  # Demo mode when Snowflake unavailable
 
 
 def render_dashboard():
@@ -142,18 +143,17 @@ def render_dashboard():
             load_data.clear()
             st.rerun()
 
-    data = load_data()
-    if data is None:
-        st.error("**Could not connect to Snowflake.** Configure credentials in app Settings → Secrets (see README).")
-        st.info("Locally: use `.env` or `~/.snowflake/connections.toml`")
-        return
-
+    data, is_demo = load_data()
     baseline_pct = compute_baseline_pct(data["page_views"], threshold=5)
     baseline_text = f"{baseline_pct}%" if baseline_pct is not None else "—"
+    badge = "DEMO" if is_demo else "LIVE"
+
+    if is_demo:
+        st.info("**Demo mode** — Snowflake not configured. Add credentials in Settings → Secrets for live data.")
 
     st.markdown(f"""
     <div class="hero-strip">
-      <div class="hero-tagline">Executive Summary <span class="badge-live">LIVE</span></div>
+      <div class="hero-tagline">Executive Summary <span class="badge-live">{badge}</span></div>
       <div class="hero-title">Activation threshold: 5 page views in 30 days</div>
       <div class="hero-sub">The optimal point where the probability of a block action rises and plateaus. Accounts reaching this threshold are meaningfully engaged.</div>
       <div class="baseline">Current baseline: {baseline_text} of active accounts reach the 5-page-view threshold.</div>
@@ -214,7 +214,8 @@ def render_dashboard():
     st.plotly_chart(fig4, use_container_width=True)
     st.markdown('<p class="insight-box">Insight: Big jump then plateau = activation number. Set threshold from this chart.</p>', unsafe_allow_html=True)
 
-    st.markdown(f'<p class="footer-meta">Identity Explore — Usage & Activation · Last refresh: {datetime.now().strftime("%Y-%m-%d %H:%M")} · Real data from Snowflake</p>', unsafe_allow_html=True)
+    data_source = "Demo data" if is_demo else "Real data from Snowflake"
+    st.markdown(f'<p class="footer-meta">Identity Explore — Usage & Activation · Last refresh: {datetime.now().strftime("%Y-%m-%d %H:%M")} · {data_source}</p>', unsafe_allow_html=True)
 
 
 if __name__ == "__main__":

@@ -124,6 +124,36 @@ def to_gold_chart_data_capped(
     return labels, values
 
 
+def get_demo_data() -> dict:
+    """Return synthetic demo data for sharable dashboard when Snowflake is unavailable."""
+    # Page views: 0..49, 50+ — realistic long-tail
+    pv = []
+    for i in range(50):
+        cnt = int(1400 - i * 55 + (i ** 1.4) * 6) if i < 20 else max(30, int(400 - i * 5))
+        pv.append({"page_views_count": str(i), "account_count": cnt})
+    pv.append({"page_views_count": "50+", "account_count": 45})
+    # Blocking: 0 dominant, few 1–5
+    bl = [{"block_actions_count": "0", "account_count": 2800}]
+    bl += [{"block_actions_count": str(i), "account_count": int(180 - i * 25)} for i in range(1, 6)]
+    bl += [{"block_actions_count": "50+", "account_count": 12}]
+    # Unblock: similar shape, rarer
+    ub = [{"unblock_actions_count": "0", "account_count": 3100}]
+    ub += [{"unblock_actions_count": str(i), "account_count": int(80 - i * 12)} for i in range(1, 6)]
+    ub += [{"unblock_actions_count": "50+", "account_count": 5}]
+    # Gold: % with block by page views — jump then plateau around 5 (0..50 for capping)
+    gold = []
+    for i in range(51):
+        pct = min(95, 8 + i * 5 + (i ** 2) * 0.2) if i > 0 else 3
+        cnt = max(20, 150 - i * 4)
+        gold.append({
+            "page_views_count": "50+" if i == 50 else str(i),
+            "account_count": cnt,
+            "accounts_with_at_least_one_block": int(cnt * pct / 100),
+            "pct_accounts_with_block": round(pct, 2),
+        })
+    return {"page_views": pv, "blocking": bl, "unblock": ub, "gold": gold}
+
+
 def compute_baseline_pct(rows: list[dict], threshold: int = 5) -> float | None:
     """Compute % of active accounts that reach >= threshold page views. Returns None if no data."""
     total = 0.0
